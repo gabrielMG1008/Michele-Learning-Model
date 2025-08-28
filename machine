@@ -1,0 +1,52 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import classification_report, confusion_matrix
+
+# 1. Carregar os dados
+df = pd.read_csv("bank-full.csv", sep=";")
+
+# X = variáveis independentes, y = alvo (yes/no convertido em 1/0)
+X = df.drop("y", axis=1)
+y = df["y"].map({"yes": 1, "no": 0})
+
+# 2. Identificar colunas categóricas e numéricas
+categorical_cols = X.select_dtypes(include=["object"]).columns
+numeric_cols = X.select_dtypes(exclude=["object"]).columns
+
+# 3. Criar pré-processador
+preprocessor = ColumnTransformer(
+    transformers=[
+        ("num", StandardScaler(), numeric_cols),  # padroniza variáveis numéricas
+        ("cat", OneHotEncoder(handle_unknown="ignore"), categorical_cols)  # transforma categóricas
+    ]
+)
+
+# 4. Dividir os dados em treino e teste
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=45)
+
+# 5. Criar pipeline com pré-processamento + modelo
+model = Pipeline(steps=[
+    ("preprocessor", preprocessor),
+    ("classifier", LogisticRegression(max_iter=45212, solver="lbfgs"))
+])
+
+# 6. Treinar o modelo
+model.fit(X_train, y_train)
+
+# 7. Fazer previsões
+y_pred = model.predict(X_test)
+
+# 8. Avaliar desempenho
+print("Matriz de Confusão:")
+print(confusion_matrix(y_test, y_pred))
+print("\nRelatório de Classificação:")
+print(classification_report(y_test, y_pred))
+
+# 9. Avaliar todas as linhas
+y_pred_all = model.predict(X)
+print(confusion_matrix(y, y_pred_all))
+print(classification_report(y, y_pred_all))
